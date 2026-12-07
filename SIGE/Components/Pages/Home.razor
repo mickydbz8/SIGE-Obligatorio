@@ -1,0 +1,143 @@
+﻿@page "/"
+@using SIGE.Data
+@using Microsoft.EntityFrameworkCore
+@inject SigeDbContext Db
+
+<PageTitle>Inicio | SIGE</PageTitle>
+
+<div class="container-fluid p-4">
+
+    <div class="mb-4">
+        <h1 class="fw-bold">Sistema de Gestión de Edificio</h1>
+        <p class="text-muted">
+            Panel principal de administración de SIGE
+        </p>
+    </div>
+
+    <h4 class="mb-3">Resumen general</h4>
+
+    @if (cargando)
+    {
+        <p>Cargando información de la base de datos...</p>
+    }
+    else if (!string.IsNullOrEmpty(errorCarga))
+    {
+        <div class="alert alert-danger">
+            No se pudieron cargar los datos: @errorCarga
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body">
+                        <div class="text-muted mb-2">Unidades</div>
+                        <h3 class="fw-bold">@totalUnidades</h3>
+                        <span class="text-muted small">
+                            Registros en la base de datos
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body">
+                        <div class="text-muted mb-2">Usuarios</div>
+                        <h3 class="fw-bold">@totalUsuarios</h3>
+                        <span class="text-muted small">
+                            Registros en la base de datos
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body">
+                        <div class="text-muted mb-2">Contratos</div>
+                        <h3 class="fw-bold">@totalContratos</h3>
+                        <span class="text-muted small">
+                            Registros en la base de datos
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body">
+                        <div class="text-muted mb-2">
+                            Solicitudes de mantenimiento
+                        </div>
+                        <h3 class="fw-bold">@totalSolicitudes</h3>
+                        <span class="text-muted small">
+                            Registros en la base de datos
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    }
+
+    <div class="row g-3 mt-3">
+
+        <div class="col-12 col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold">Administración financiera</h5>
+                    <p class="text-muted mb-0">
+                        Gestión de gastos comunes, pagos y obligaciones
+                        del edificio.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold">Mantenimiento</h5>
+                    <p class="text-muted mb-0">
+                        Seguimiento de solicitudes, proveedores y
+                        asignaciones de trabajo.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+@code {
+    private int totalUnidades;
+    private int totalUsuarios;
+    private int totalContratos;
+    private int totalSolicitudes;
+
+    private bool cargando = true;
+    private string? errorCarga;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            totalUnidades = await Db.unidades.CountAsync();
+            totalUsuarios = await Db.usuarios.CountAsync();
+            totalContratos = await Db.contratos.CountAsync();
+            totalSolicitudes = await Db.solicitudes_mantenimientos.CountAsync();
+        }
+        catch (Exception ex)
+        {
+            errorCarga = ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+}

@@ -1,0 +1,249 @@
+﻿@page "/contratos"
+@using SIGE.Data
+@using SIGE.Models
+@using Microsoft.EntityFrameworkCore
+@inject SigeDbContext Db
+
+<PageTitle>Contratos | SIGE</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="fw-bold">Contratos</h1>
+        <p class="text-muted">Administración de contratos de alquiler del edificio</p>
+    </div>
+
+    <button class="btn btn-primary" @onclick="AbrirFormulario">
+        + Nuevo contrato
+    </button>
+</div>
+
+@if (mostrarFormulario)
+{
+    <div class="card shadow-sm p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4>Registrar nuevo contrato</h4>
+
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    @onclick="AbrirFormulario">
+                Cancelar
+            </button>
+        </div>
+
+        <p class="text-muted">
+            Completar los datos del nuevo contrato de alquiler.
+        </p>
+        <div class="row">
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Unidad</label>
+                <select class="form-select" @bind="nuevoContrato.unidad_id">
+                    <option value="0">Seleccionar unidad</option>
+                    @foreach (var unidad in unidades)
+                    {
+                        <option value="@unidad.id">
+                            @unidad.numero - Piso @unidad.piso
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Alquiler mensual</label>
+                <InputNumber class="form-control"
+                             @bind-Value="nuevoContrato.alquiler_mensual" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Fecha de inicio</label>
+                <InputDate class="form-control"
+                           @bind-Value="nuevoContrato.fecha_inicio" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Fecha de finalización</label>
+                <InputDate class="form-control"
+                           @bind-Value="nuevoContrato.fecha_fin" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Tipo de garantía</label>
+                <InputText class="form-control"
+                           @bind-Value="nuevoContrato.tipo_garantia" />
+            </div>
+
+        </div>
+
+        <div class="d-flex justify-content-end mt-3">
+            <button type="button"
+                    class="btn btn-success"
+                    @onclick="GuardarContrato">
+                Guardar contrato
+            </button>
+        </div>
+
+    </div>
+}
+
+@if (cargando)
+{
+    <p>Cargando contratos...</p>
+}
+else if (!string.IsNullOrEmpty(errorCarga))
+{
+    <div class="alert alert-danger">
+        @errorCarga
+    </div>
+}
+else
+{
+    <div class="card shadow-sm p-3">
+
+        <h5>Contratos registrados: @contratos.Count</h5>
+
+        <table class="table table-striped table-hover mt-3">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Unidad</th>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>Alquiler mensual</th>
+                    <th>Garantía</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var contrato in contratos)
+                {
+                    <tr>
+                        <td>@contrato.id</td>
+                        <td>
+                            @contrato.unidad.numero
+                            (Piso @contrato.unidad.piso)
+                        </td>
+                        <td>@contrato.fecha_inicio.ToString("dd/MM/yyyy")</td>
+                        <td>@contrato.fecha_fin.ToString("dd/MM/yyyy")</td>
+                        <td>$ @contrato.alquiler_mensual.ToString("N2")</td>
+                        <td>@contrato.tipo_garantia</td>
+                        <td>@contrato.estado</td>
+                    </tr>
+                }
+            </tbody>
+
+        </table>
+
+        @if (contratos.Count == 0)
+        {
+            <p class="text-muted">No hay contratos registrados.</p>
+        }
+
+    </div>
+}
+
+@code {
+    private List<contrato> contratos = new();
+    private List<unidade> unidades = new();
+    private contrato nuevoContrato = new()
+    {
+        estado = "BORRADOR",
+        tipo_garantia = "",
+        fecha_inicio = DateTime.Today,
+        fecha_fin = DateTime.Today.AddYears(1)
+    };
+
+    private bool cargando = true;
+    private string? errorCarga;
+    private bool mostrarFormulario = false;
+
+    private void AbrirFormulario()
+    {
+        mostrarFormulario = !mostrarFormulario;
+    }
+
+    private async Task GuardarContrato()
+    {
+        errorCarga = null;
+
+        if (nuevoContrato.unidad_id <= 0)
+        {
+            errorCarga = "Debe seleccionar una unidad.";
+            return;
+        }
+
+        if (nuevoContrato.alquiler_mensual <= 0)
+        {
+            errorCarga = "El alquiler mensual debe ser mayor a cero.";
+            return;
+        }
+
+        if (nuevoContrato.fecha_fin <= nuevoContrato.fecha_inicio)
+        {
+            errorCarga = "La fecha de finalización debe ser posterior a la fecha de inicio.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(nuevoContrato.tipo_garantia))
+        {
+            errorCarga = "Debe indicar el tipo de garantía.";
+            return;
+        }
+
+        try
+        {
+            nuevoContrato.estado = "BORRADOR";
+            nuevoContrato.fecha_creacion = DateTime.Now;
+
+            Db.contratos.Add(nuevoContrato);
+            await Db.SaveChangesAsync();
+
+            contratos = await Db.contratos
+                .Include(c => c.unidad)
+                .AsNoTracking()
+                .OrderByDescending(c => c.fecha_inicio)
+                .ToListAsync();
+
+            nuevoContrato = new contrato
+            {
+                estado = "BORRADOR",
+                tipo_garantia = "",
+                fecha_inicio = DateTime.Today,
+                fecha_fin = DateTime.Today.AddYears(1)
+            };
+
+            mostrarFormulario = false;
+        }
+        catch (Exception ex)
+        {
+            errorCarga = "Error detallado: " + ex.ToString();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+
+            unidades = await Db.unidades
+    .AsNoTracking()
+    .OrderBy(u => u.numero)
+    .ToListAsync();
+
+            contratos = await Db.contratos
+                .Include(c => c.unidad)
+                .AsNoTracking()
+                .OrderByDescending(c => c.fecha_inicio)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            errorCarga = "No se pudieron cargar los contratos: " + ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+}

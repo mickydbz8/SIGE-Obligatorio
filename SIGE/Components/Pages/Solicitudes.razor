@@ -1,0 +1,447 @@
+﻿@page "/solicitudes"
+@using SIGE.Services
+@inject SolicitudesApiService Servicio
+
+<PageTitle>Mantenimiento | SIGE</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1>Solicitudes de mantenimiento</h1>
+
+        <p class="text-muted">
+            Administración de solicitudes de mantenimiento del edificio
+        </p>
+    </div>
+
+    <button class="btn btn-primary"
+            @onclick="AlternarFormulario">
+        + Nueva solicitud
+    </button>
+</div>
+
+@* FORMULARIO PARA CREAR SOLICITUDES *@
+
+@if (mostrarFormulario)
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+
+            <h4 class="mb-4">Registrar solicitud</h4>
+
+            @if (!string.IsNullOrEmpty(errorFormulario))
+            {
+                <div class="alert alert-danger">
+                    @errorFormulario
+                </div>
+            }
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label">Usuario</label>
+
+                    <select class="form-select" @bind="usuarioId">
+                        <option value="0">Seleccionar usuario</option>
+
+                        @foreach (var u in usuarios)
+                        {
+                            <option value="@u.Id">
+                                @u.Nombre @u.Apellido
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Ubicación</label>
+
+                    <select class="form-select" @bind="ubicacion">
+                        <option value="UNIDAD">Unidad</option>
+                        <option value="AREA_COMUN">Área común</option>
+                    </select>
+                </div>
+
+                @if (ubicacion == "UNIDAD")
+                {
+                    <div class="col-md-6">
+                        <label class="form-label">Unidad</label>
+
+                        <select class="form-select" @bind="unidadId">
+                            <option value="">Seleccionar unidad</option>
+
+                            @foreach (var u in unidades)
+                            {
+                                <option value="@u.Id">
+                                    @u.Numero (Piso @u.Piso)
+                                </option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div class="col-md-6">
+                    <label class="form-label">Categoría</label>
+
+                    <select class="form-select" @bind="categoria">
+                        <option value="PLOMERIA">Plomería</option>
+                        <option value="ELECTRICIDAD">Electricidad</option>
+                        <option value="LIMPIEZA">Limpieza</option>
+                        <option value="OTROS">Otros</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Prioridad</label>
+
+                    <select class="form-select" @bind="prioridad">
+                        <option value="BAJA">Baja</option>
+                        <option value="MEDIA">Media</option>
+                        <option value="ALTA">Alta</option>
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Descripción</label>
+
+                    <textarea class="form-control"
+                              rows="3"
+                              placeholder="Describí el problema..."
+                              @bind="descripcion"></textarea>
+                </div>
+
+                <div class="col-12">
+
+                    <button class="btn btn-success me-2"
+                            type="button"
+                            disabled="@guardando"
+                            @onclick="GuardarSolicitudAsync">
+                        @(guardando ? "Guardando..." : "Guardar solicitud")
+                    </button>
+
+                    <button class="btn btn-secondary"
+                            type="button"
+                            @onclick="AlternarFormulario">
+                        Cancelar
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+}
+
+@* MENSAJE DE CONFIRMACION *@
+
+@if (!string.IsNullOrEmpty(mensajeExito))
+{
+    <div class="alert alert-success">
+        @mensajeExito
+    </div>
+}
+
+@* TABLA DE SOLICITUDES *@
+
+<div class="card shadow-sm mt-4">
+    <div class="card-body">
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+
+            <h4>Solicitudes registradas: @solicitudes.Count</h4>
+
+            <div>
+                <label class="form-label">Filtrar por estado</label>
+
+                <select class="form-select"
+                        @bind="estadoFiltro"
+                        @bind:after="CargarSolicitudesAsync">
+
+                    <option value="">Todos</option>
+                    <option value="PENDIENTE">Pendientes</option>
+                    <option value="ASIGNADA">Asignadas</option>
+                    <option value="EN_PROCESO">En proceso</option>
+                    <option value="COMPLETADA">Completadas</option>
+                    <option value="CANCELADA">Canceladas</option>
+
+                </select>
+            </div>
+
+        </div>
+
+        @if (cargando)
+        {
+            <p>Cargando solicitudes...</p>
+        }
+        else if (!string.IsNullOrEmpty(error))
+        {
+            <div class="alert alert-danger">
+                @error
+            </div>
+        }
+        else if (solicitudes.Count == 0)
+        {
+            <div class="alert alert-info">
+                No hay solicitudes de mantenimiento registradas.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-striped table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Usuario</th>
+                            <th>Unidad</th>
+                            <th>Categoría</th>
+                            <th>Descripción</th>
+                            <th>Prioridad</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var solicitud in solicitudes)
+                        {
+                            <tr>
+
+                                <td>@solicitud.Id</td>
+
+                                <td>
+                                    @(solicitud.FechaSolicitud?.ToString("dd/MM/yyyy") ?? "-")
+                                </td>
+
+                                <td>@solicitud.UsuarioNombre</td>
+
+                                <td>
+                                    @(solicitud.UnidadNumero ?? "Área común")
+                                </td>
+
+                                <td>@solicitud.Categoria</td>
+
+                                <td>@solicitud.Descripcion</td>
+
+                                <td>
+                                    <span class="badge bg-info text-dark">
+                                        @solicitud.Prioridad
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-secondary">
+                                        @solicitud.Estado
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <select class="form-select form-select-sm"
+                                            value="@solicitud.Estado"
+                                            @onchange="e => ActualizarEstadoAsync(
+                                                                                        solicitud.Id,
+                                                                                        e.Value?.ToString() ?? string.Empty)">
+
+<option value="PENDIENTE">Pendiente</option>
+<option value="ASIGNADA">Asignada</option>
+<option value="EN_PROCESO">En proceso</option>
+<option value="COMPLETADA">Completada</option>
+<option value="CANCELADA">Cancelada</option>
+
+</select>
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+
+            </div>
+        }
+
+    </div>
+</div>
+
+@code {
+
+    // LISTAS QUE RECIBIMOS DE LA API
+
+    private List<SolicitudListadoDto> solicitudes = new();
+
+    private List<UsuarioOpcionDto> usuarios = new();
+
+    private List<UnidadOpcionDto> unidades = new();
+
+
+    // VARIABLES DEL FORMULARIO
+
+    private int usuarioId = 0;
+
+    private int? unidadId = null;
+
+    private string ubicacion = "UNIDAD";
+
+    private string categoria = "PLOMERIA";
+
+    private string prioridad = "MEDIA";
+
+    private string descripcion = "";
+
+
+    // VARIABLES DE CONTROL
+
+    private bool mostrarFormulario = false;
+
+    private bool cargando = true;
+
+    private bool guardando = false;
+
+    private string estadoFiltro = "";
+
+    private string? error;
+
+    private string? errorFormulario;
+
+    private string? mensajeExito;
+
+
+    // CARGAR DATOS DESDE LA API AL INICIAR
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            usuarios = await Servicio.ObtenerUsuariosAsync();
+
+            unidades = await Servicio.ObtenerUnidadesAsync();
+        }
+        catch (Exception ex)
+        {
+            errorFormulario =
+                "No se pudieron cargar las opciones: " + ex.Message;
+        }
+
+        await CargarSolicitudesAsync();
+    }
+
+
+    // MOSTRAR U OCULTAR FORMULARIO
+
+    private void AlternarFormulario()
+    {
+        mostrarFormulario = !mostrarFormulario;
+
+        errorFormulario = null;
+    }
+
+
+    // GET - CARGAR SOLICITUDES DESDE LA API
+
+    private async Task CargarSolicitudesAsync()
+    {
+        cargando = true;
+
+        error = null;
+
+        try
+        {
+            solicitudes = await Servicio.ObtenerTodasAsync(estadoFiltro);
+        }
+        catch (Exception ex)
+        {
+            error = "No se pudieron cargar las solicitudes: "
+                    + ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+
+    // POST - GUARDAR SOLICITUD MEDIANTE LA API
+
+    private async Task GuardarSolicitudAsync()
+    {
+        if (guardando)
+            return;
+
+        guardando = true;
+
+        errorFormulario = null;
+
+        mensajeExito = null;
+
+        try
+        {
+            await Servicio.CrearAsync(
+                usuarioId,
+                unidadId,
+                ubicacion,
+                categoria,
+                descripcion,
+                prioridad
+            );
+
+            mensajeExito = "Solicitud guardada correctamente.";
+
+            mostrarFormulario = false;
+
+            // LIMPIAR FORMULARIO
+
+            usuarioId = 0;
+
+            unidadId = null;
+
+            ubicacion = "UNIDAD";
+
+            categoria = "PLOMERIA";
+
+            prioridad = "MEDIA";
+
+            descripcion = "";
+
+            // ACTUALIZAR TABLA
+
+            await CargarSolicitudesAsync();
+        }
+        catch (Exception ex)
+        {
+            errorFormulario =
+                "No se pudo guardar: " + ex.Message;
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+
+    // PUT - CAMBIAR ESTADO MEDIANTE LA API
+
+    private async Task ActualizarEstadoAsync(
+        int id,
+        string nuevoEstado)
+    {
+        mensajeExito = null;
+
+        error = null;
+
+        try
+        {
+            await Servicio.CambiarEstadoAsync(id, nuevoEstado);
+
+            mensajeExito = "Estado actualizado correctamente.";
+
+            await CargarSolicitudesAsync();
+        }
+        catch (Exception ex)
+        {
+            error = "No se pudo actualizar el estado: "
+                    + ex.Message;
+        }
+    }
+}

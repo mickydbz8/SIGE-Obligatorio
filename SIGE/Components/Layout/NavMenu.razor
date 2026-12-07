@@ -1,0 +1,37 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">SIGE</a>
+    </div>
+</div>
+
+<input type="checkbox"
+       class="navbar-toggler"
+       aria-label="Abrir o cerrar el menú" />
+
+<div class="nav-scrollable"
+     onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="sige-menu" aria-label="Menú principal">
+        <NavLink class="sige-menu-link sige-menu-inicio"
+                 href=""
+                 Match="NavLinkMatch.All">
+            <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span>
+            Inicio
+        </NavLink>
+
+        <h2 class="sige-menu-titulo">Gestión del edificio</h2>
+        <NavLink class="sige-menu-link" href="unidades">Unidades</NavLink>
+        <NavLink class="sige-menu-link" href="usuarios">Usuarios</NavLink>
+        <NavLink class="sige-menu-link" href="contratos">Contratos</NavLink>
+
+        <h2 class="sige-menu-titulo">Administración</h2>
+        <span class="sige-menu-link" aria-disabled="true">Gastos comunes</span>
+        <span class="sige-menu-link" aria-disabled="true">Pagos</span>
+        <span class="sige-menu-link" aria-disabled="true">Proveedores</span>
+
+        <h2 class="sige-menu-titulo">Mantenimiento</h2>
+        <NavLink class="sige-menu-link" href="solicitudes">Solicitudes</NavLink>
+        <span class="sige-menu-link" aria-disabled="true">Asignaciones</span>
+        <span class="sige-menu-link" aria-disabled="true">Documentación</span>
+        <span class="sige-menu-link" aria-disabled="true">Notificaciones</span>
+    </nav>
+</div>
