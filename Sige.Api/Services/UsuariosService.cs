@@ -1,21 +1,22 @@
-﻿using Microsoft.EntityFrameworkCore;
-using SIGE.Data;
+﻿
+using SIGE.Api.Interfaces;
 
 namespace SIGE.Services;
 
 public class UsuariosService
 {
-    private readonly SigeDbContext _db;
+    private readonly IUsuarioRepository _repository;
 
-    public UsuariosService(SigeDbContext db)
+    public UsuariosService(IUsuarioRepository repository)
     {
-        _db = db;
+        _repository = repository;
     }
 
     public async Task<List<UsuarioListadoDto>> ObtenerTodosAsync()
     {
-        return await _db.usuarios
-            .AsNoTracking()
+        var usuarios = await _repository.GetAllAsync();
+
+        return usuarios
             .OrderBy(u => u.apellido)
             .ThenBy(u => u.nombre)
             .Select(u => new UsuarioListadoDto(
@@ -27,7 +28,7 @@ public class UsuariosService
                 u.rol,
                 u.activo
             ))
-            .ToListAsync();
+            .ToList();
     }
 }
 

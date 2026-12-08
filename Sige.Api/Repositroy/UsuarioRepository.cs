@@ -43,12 +43,13 @@ public class UsuarioRepository : IUsuarioRepository
         await _context.SaveChangesAsync();
     }
 
+
     public async Task<bool> TieneContratoActivoAsync(int usuarioId)
     {
         return await _context.contrato_usuarios
             .AnyAsync(cu =>
                 cu.usuario_id == usuarioId &&
-                cu.activo &&
                 cu.contrato.estado == "ACTIVO");
     }
+
 }

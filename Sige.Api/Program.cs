@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using SIGE.Api.Interfaces;
+using SIGE.Api.Repository;
 using SIGE.Data;
 using SIGE.Services;
 
@@ -18,9 +20,16 @@ builder.Services.AddDbContext<SigeDbContext>(options =>
 );
 
 // Servicio de solicitudes de mantenimiento
-builder.Services.AddScoped<SolicitudesService>();
-builder.Services.AddScoped<UnidadesService>();
+builder.Services.AddScoped<
+    IUsuarioRepository, UsuarioRepository>();
+
 builder.Services.AddScoped<UsuariosService>();
+
+builder.Services.AddScoped<
+    IUnidadeRepository, UnidadeRepository>();
+
+builder.Services.AddScoped<
+    IResumenRepository, ResumenRepository>();
 
 var app = builder.Build();
 
