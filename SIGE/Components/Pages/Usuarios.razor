@@ -1,21 +1,19 @@
 ﻿@page "/usuarios"
-@using SIGE.Data
 @using SIGE.Models
-@using Microsoft.EntityFrameworkCore
-@using Microsoft.AspNetCore.Identity
-@inject SigeDbContext Db
+@using SIGE.Services
+@using System.Net
+@using System.ComponentModel.DataAnnotations
+@inject SIGE.Services.UsuariosApiService UsuariosApi
 
 <PageTitle>Usuarios | SIGE</PageTitle>
 
 <div class="container-fluid p-4">
-
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h1 class="fw-bold">Usuarios</h1>
             <p class="text-muted">Administración de usuarios del edificio</p>
         </div>
-
-        <button class="btn btn-primary" @onclick="AbrirFormulario">
+        <button type="button" class="btn btn-primary" @onclick="AbrirFormulario">
             + Nuevo usuario
         </button>
     </div>
@@ -24,6 +22,11 @@
     {
         <div class="card shadow-sm p-4 mb-4">
             <h4>Registrar nuevo usuario</h4>
+
+            @if (!string.IsNullOrWhiteSpace(errorAlta))
+            {
+                <div class="alert alert-danger">@errorAlta</div>
+            }
 
             <EditForm Model="nuevoUsuario" OnValidSubmit="GuardarUsuario">
                 <DataAnnotationsValidator />
@@ -34,30 +37,22 @@
                         <label class="form-label">Nombre</label>
                         <InputText class="form-control" @bind-Value="nuevoUsuario.Nombre" />
                     </div>
-
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Apellido</label>
                         <InputText class="form-control" @bind-Value="nuevoUsuario.Apellido" />
                     </div>
-
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Email</label>
                         <InputText class="form-control" @bind-Value="nuevoUsuario.Email" />
                     </div>
-
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Teléfono</label>
                         <InputText class="form-control" @bind-Value="nuevoUsuario.Telefono" />
                     </div>
-
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Rol</label>
-                        <InputSelect class="form-select" @bind-Value="nuevoUsuario.Rol">
-                            <option value="INQUILINO">Inquilino</option>
-                            <option value="ADMIN">Administrador</option>
-                        </InputSelect>
+                        <input class="form-control" value="Inquilino" disabled />
                     </div>
-
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Contraseña</label>
                         <InputText type="password" class="form-control" @bind-Value="nuevoUsuario.Password" />
@@ -69,163 +64,382 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-primary">
-                    Guardar usuario
+                <button type="submit" class="btn btn-primary" disabled="@guardandoUsuario">
+                    @(guardandoUsuario ? "Guardando..." : "Guardar usuario")
+                </button>
+                <button type="button" class="btn btn-secondary ms-2"
+                        @onclick="CancelarFormulario" disabled="@guardandoUsuario">
+                    Cancelar
                 </button>
             </EditForm>
         </div>
+    }
+
+    @if (mostrarEdicion)
+    {
+        <div class="card shadow-sm p-4 mb-4">
+            <h4>Editar usuario #@idEdicion</h4>
+
+            @if (!string.IsNullOrWhiteSpace(errorEdicion))
+            {
+                <div class="alert alert-danger">@errorEdicion</div>
+            }
+
+            <EditForm Model="editarUsuario" OnValidSubmit="GuardarEdicion">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Nombre</label>
+                        <InputText class="form-control" @bind-Value="editarUsuario.Nombre" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Apellido</label>
+                        <InputText class="form-control" @bind-Value="editarUsuario.Apellido" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Email</label>
+                        <InputText class="form-control" @bind-Value="editarUsuario.Email" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Teléfono</label>
+                        <InputText class="form-control" @bind-Value="editarUsuario.Telefono" />
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" disabled="@guardandoEdicion">
+                    @(guardandoEdicion ? "Guardando..." : "Guardar cambios")
+                </button>
+                <button type="button" class="btn btn-secondary ms-2"
+                        @onclick="CancelarEdicion" disabled="@guardandoEdicion">
+                    Cancelar
+                </button>
+            </EditForm>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(errorEstado))
+    {
+        <div class="alert alert-warning">@errorEstado</div>
     }
 
     @if (cargando)
     {
         <p>Cargando usuarios...</p>
     }
-    else if (!string.IsNullOrEmpty(errorCarga))
+    else if (!string.IsNullOrWhiteSpace(errorCarga))
     {
-        <div class="alert alert-danger">
-            @errorCarga
-        </div>
+        <div class="alert alert-danger">@errorCarga</div>
     }
     else
     {
         <div class="card shadow-sm p-3">
-
             <h5>Usuarios registrados: @usuarios.Count</h5>
-
-            <table class="table table-striped table-hover mt-3">
-
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Nombre</th>
-                        <th>Apellido</th>
-                        <th>Email</th>
-                        <th>Teléfono</th>
-                        <th>Rol</th>
-                        <th>Estado</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var usuario in usuarios)
-                    {
+            <div class="table-responsive">
+                <table class="table table-striped table-hover mt-3">
+                    <thead>
                         <tr>
-                            <td>@usuario.id</td>
-                            <td>@usuario.nombre</td>
-                            <td>@usuario.apellido</td>
-                            <td>@usuario.email</td>
-                            <td>@(usuario.telefono ?? "—")</td>
-                            <td>@usuario.rol</td>
-                            <td>
-                                @if (usuario.activo == true)
-                                {
-                                    <span class="badge bg-success">Activo</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">Inactivo</span>
-                                }
-                            </td>
-                            <td>
-                                <button class="btn btn-sm @(usuario.activo == true ? "btn-outline-danger" : "btn-outline-success")"
-                                        @onclick="() => CambiarEstadoUsuario(usuario.id)">
-                                    @(usuario.activo == true ? "Desactivar" : "Activar")
-                                </button>
-                            </td>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Apellido</th>
+                            <th>Email</th>
+                            <th>Teléfono</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
                         </tr>
-                    }
-                </tbody>
-
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var usuario in usuarios)
+                        {
+                            <tr>
+                                <td>@usuario.id</td>
+                                <td>@usuario.nombre</td>
+                                <td>@usuario.apellido</td>
+                                <td>@usuario.email</td>
+                                <td>@(usuario.telefono ?? "—")</td>
+                                <td>@usuario.rol</td>
+                                <td>
+                                    @if (usuario.activo == true)
+                                    {
+                                        <span class="badge bg-success">Activo</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Inactivo</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                                @onclick="() => AbrirEdicion(usuario)"
+                                                disabled="@(guardandoEdicion || cambiandoEstado)">
+                                            Editar
+                                        </button>
+                                        <button type="button"
+                                                class="btn btn-sm @(usuario.activo == true ? "btn-outline-danger" : "btn-outline-success")"
+                                                @onclick="() => CambiarEstadoUsuario(usuario.id)"
+                                                disabled="@(cambiandoEstado || guardandoEdicion)">
+                                            @(usuario.activo == true ? "Desactivar" : "Activar")
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     }
-
 </div>
 
 @code {
-    private List<usuario> usuarios = new();
-
+    private List<UsuarioListadoApiDto> usuarios = new();
     private bool cargando = true;
     private string? errorCarga;
 
-    private bool mostrarFormulario = false;
-
+    private bool mostrarFormulario;
     private NuevoUsuarioForm nuevoUsuario = new();
+    private string? errorAlta;
+    private bool guardandoUsuario;
+
+    private bool mostrarEdicion;
+    private UsuarioEditarForm editarUsuario = new();
+    private int idEdicion;
+    private string? errorEdicion;
+    private bool guardandoEdicion;
+
+    private string? errorEstado;
+    private bool cambiandoEstado;
 
     private void AbrirFormulario()
     {
+        nuevoUsuario = new NuevoUsuarioForm { Rol = "INQUILINO" };
+        errorAlta = null;
+        mostrarEdicion = false;
         mostrarFormulario = true;
     }
 
-    private async Task CambiarEstadoUsuario(int id)
+    private void CancelarFormulario()
     {
-        try
-        {
-            var usuarioDb = await Db.usuarios.FindAsync(id);
-
-            if (usuarioDb == null)
-            {
-                errorCarga = "No se encontró el usuario.";
-                return;
-            }
-
-            usuarioDb.activo = usuarioDb.activo != true;
-
-            await Db.SaveChangesAsync();
-
-            usuarios = await Db.usuarios
-                .AsNoTracking()
-                .OrderBy(u => u.apellido)
-                .ThenBy(u => u.nombre)
-                .ToListAsync();
-
-            errorCarga = null;
-        }
-        catch (Exception ex)
-        {
-            errorCarga = "No se pudo cambiar el estado: " + ex.Message;
-        }
+        mostrarFormulario = false;
+        errorAlta = null;
     }
 
+    private void AbrirEdicion(UsuarioListadoApiDto usuario)
+    {
+        idEdicion = usuario.id;
+        editarUsuario = new UsuarioEditarForm
+        {
+            Nombre = usuario.nombre,
+            Apellido = usuario.apellido,
+            Email = usuario.email,
+            Telefono = usuario.telefono
+        };
+        errorEdicion = null;
+        mostrarFormulario = false;
+        mostrarEdicion = true;
+    }
+
+    private void CancelarEdicion()
+    {
+        mostrarEdicion = false;
+        errorEdicion = null;
+    }
+
+    private async Task RecargarUsuariosAsync()
+    {
+        usuarios = await UsuariosApi.ObtenerTodosAsync();
+        errorCarga = null;
+    }
+
+    // Crear usuario desde la API
     private async Task GuardarUsuario()
     {
+        if (guardandoUsuario)
+            return;
+
+        errorAlta = null;
+
+        if (nuevoUsuario.Password != nuevoUsuario.ConfirmarPassword)
+        {
+            errorAlta = "Las contraseñas no coinciden.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(nuevoUsuario.Password) || nuevoUsuario.Password.Length < 8)
+        {
+            errorAlta = "La contraseña debe tener al menos 8 caracteres.";
+            return;
+        }
+
+        guardandoUsuario = true;
+        bool creado = false;
+
         try
         {
-            var nuevo = new usuario
-            {
-                nombre = nuevoUsuario.Nombre.Trim(),
-                apellido = nuevoUsuario.Apellido.Trim(),
-                email = nuevoUsuario.Email.Trim(),
-                telefono = nuevoUsuario.Telefono,
-                rol = nuevoUsuario.Rol,
-                activo = true
-            };
-
-            var passwordHasher = new PasswordHasher<usuario>();
-
-            nuevo.password_hash = passwordHasher.HashPassword(
-                nuevo,
+            var datos = new UsuarioCrearApiDto(
+                nuevoUsuario.Nombre.Trim(),
+                nuevoUsuario.Apellido.Trim(),
+                nuevoUsuario.Email.Trim(),
+                nuevoUsuario.Telefono?.Trim(),
+                "INQUILINO",
                 nuevoUsuario.Password
             );
 
-            Db.usuarios.Add(nuevo);
+            using var respuesta = await UsuariosApi.CrearAsync(datos);
 
-            await Db.SaveChangesAsync();
+            if (respuesta.StatusCode == HttpStatusCode.Conflict)
+            {
+                errorAlta = "El correo ya está registrado.";
+                return;
+            }
 
-            usuarios = await Db.usuarios
-                .AsNoTracking()
-                .OrderBy(u => u.apellido)
-                .ThenBy(u => u.nombre)
-                .ToListAsync();
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                errorAlta = "No se pudo registrar el usuario. Código: " + (int)respuesta.StatusCode;
+                return;
+            }
 
-            nuevoUsuario = new NuevoUsuarioForm();
+            creado = true;
+            nuevoUsuario = new NuevoUsuarioForm { Rol = "INQUILINO" };
             mostrarFormulario = false;
-            errorCarga = null;
+
+            await RecargarUsuariosAsync();
         }
-       catch (Exception ex)
+        catch (Exception ex)
         {
-            errorCarga = "No se pudo guardar el usuario: " + ex.Message;
+            if (creado)
+                errorCarga = "El usuario fue creado, pero no se pudo actualizar la lista: " + ex.Message;
+            else
+                errorAlta = "No se pudo crear el usuario: " + ex.Message;
+        }
+        finally
+        {
+            guardandoUsuario = false;
+        }
+    }
+
+    // Editar usuario desde la API
+    private async Task GuardarEdicion()
+    {
+        if (guardandoEdicion)
+            return;
+
+        errorEdicion = null;
+
+        if (string.IsNullOrWhiteSpace(editarUsuario.Nombre) ||
+            string.IsNullOrWhiteSpace(editarUsuario.Apellido) ||
+            string.IsNullOrWhiteSpace(editarUsuario.Email))
+        {
+            errorEdicion = "Completá los campos obligatorios.";
+            return;
+        }
+
+        guardandoEdicion = true;
+        bool actualizado = false;
+
+        try
+        {
+            var datos = new UsuarioActualizarApiDto(
+                editarUsuario.Nombre.Trim(),
+                editarUsuario.Apellido.Trim(),
+                editarUsuario.Email.Trim(),
+                editarUsuario.Telefono?.Trim()
+            );
+
+            using var respuesta = await UsuariosApi.ActualizarAsync(idEdicion, datos);
+
+            if (respuesta.StatusCode == HttpStatusCode.Conflict)
+            {
+                errorEdicion = "El correo ya está registrado.";
+                return;
+            }
+
+            if (respuesta.StatusCode == HttpStatusCode.NotFound)
+            {
+                errorEdicion = "El usuario no existe.";
+                return;
+            }
+
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                errorEdicion = "No se pudo actualizar el usuario. Código: " + (int)respuesta.StatusCode;
+                return;
+            }
+
+            actualizado = true;
+            mostrarEdicion = false;
+
+            await RecargarUsuariosAsync();
+        }
+        catch (Exception ex)
+        {
+            if (actualizado)
+                errorCarga = "El usuario fue actualizado, pero no se pudo actualizar la lista: " + ex.Message;
+            else
+                errorEdicion = "No se pudo actualizar: " + ex.Message;
+        }
+        finally
+        {
+            guardandoEdicion = false;
+        }
+    }
+
+    // Activar o desactivar utilizando PATCH
+    private async Task CambiarEstadoUsuario(int id)
+    {
+        if (cambiandoEstado)
+            return;
+
+        var seleccionado = usuarios.FirstOrDefault(u => u.id == id);
+
+        if (seleccionado == null)
+        {
+            errorEstado = "No se encontró el usuario.";
+            return;
+        }
+
+        bool nuevoEstado = seleccionado.activo != true;
+        cambiandoEstado = true;
+        errorEstado = null;
+        bool cambiado = false;
+
+        try
+        {
+            using var respuesta = await UsuariosApi.CambiarEstadoAsync(id, nuevoEstado);
+
+            if (respuesta.StatusCode == HttpStatusCode.Conflict)
+            {
+                errorEstado = "No se puede desactivar un usuario con contrato activo.";
+                return;
+            }
+
+            if (respuesta.StatusCode == HttpStatusCode.NotFound)
+            {
+                errorEstado = "El usuario no existe.";
+                return;
+            }
+
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                errorEstado = "No se pudo cambiar el estado. Código: " + (int)respuesta.StatusCode;
+                return;
+            }
+
+            cambiado = true;
+            await RecargarUsuariosAsync();
+        }
+        catch (Exception ex)
+        {
+            errorEstado = cambiado
+                ? "Se cambió el estado, pero falló la actualización de la lista: " + ex.Message
+                : "No se pudo cambiar el estado: " + ex.Message;
+        }
+        finally
+        {
+            cambiandoEstado = false;
         }
     }
 
@@ -233,19 +447,34 @@
     {
         try
         {
-            usuarios = await Db.usuarios
-                .AsNoTracking()
-                .OrderBy(u => u.apellido)
-                .ThenBy(u => u.nombre)
-                .ToListAsync();
+            await RecargarUsuariosAsync();
         }
         catch (Exception ex)
         {
-            errorCarga = ex.Message;
+            errorCarga = "No se pudieron cargar los usuarios: " + ex.Message;
         }
         finally
         {
             cargando = false;
         }
+    }
+
+    private class UsuarioEditarForm
+    {
+        [Required(ErrorMessage = "El nombre es obligatorio")]
+        [StringLength(100)]
+        public string Nombre { get; set; } = "";
+
+        [Required(ErrorMessage = "El apellido es obligatorio")]
+        [StringLength(100)]
+        public string Apellido { get; set; } = "";
+
+        [Required(ErrorMessage = "El email es obligatorio")]
+        [EmailAddress(ErrorMessage = "Ingresá un email válido")]
+        [StringLength(150)]
+        public string Email { get; set; } = "";
+
+        [StringLength(30)]
+        public string? Telefono { get; set; }
     }
 }

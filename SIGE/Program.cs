@@ -27,12 +27,22 @@ builder.Services.AddHttpClient<UnidadesApiService>(client =>
     client.BaseAddress = new Uri("https://localhost:7057/");
 });
 
+
+builder.Services.AddHttpClient<UsuariosApiService>(
+    client =>
+    {
+        client.BaseAddress =
+            new Uri("https://localhost:7057/");
+    });
+
+
 // Componentes Blazor
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 // Controladores existentes
 builder.Services.AddControllers();
+
 
 var app = builder.Build();
 
