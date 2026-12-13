@@ -1,0 +1,313 @@
+﻿@page "/notificaciones"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@using SIGE.Services
+@attribute [Authorize]
+@inject NotificacionesService Servicio
+@inject AuthenticationStateProvider Autenticacion
+
+<PageTitle>Notificaciones | SIGE</PageTitle>
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h1 class="display-6 fw-bold">
+            Notificaciones
+        </h1>
+        <p class="text-muted">
+            Comunicaciones y avisos del edificio.
+        </p>
+    </div>
+
+    @if (mensajeExito != null)
+    {
+        <div class="alert alert-success">
+            @mensajeExito
+        </div>
+    }
+
+    @if (error != null)
+    {
+        <div class="alert alert-danger">
+            @error
+        </div>
+    }
+
+    @if (esAdmin)
+    {
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-body p-4">
+
+                <h4 class="mb-4">
+                    Enviar notificación
+                </h4>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Destinatario
+                        </label>
+
+                        <select class="form-select"
+                                @bind="destinatarioId">
+                            <option value="0">
+                                Seleccionar usuario
+                            </option>
+
+                            @foreach (var u in usuarios)
+                            {
+                                <option value="@u.Id">
+                                    @u.Texto
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Tipo
+                        </label>
+
+                        <select class="form-select"
+                                @bind="nuevoTipo">
+                            <option value="GENERAL">General</option>
+                            <option value="MANTENIMIENTO">Mantenimiento</option>
+                            <option value="PAGO">Pago</option>
+                            <option value="VENCIMIENTO">Vencimiento</option>
+                            <option value="CONTRATO">Contrato</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">
+                            Título
+                        </label>
+
+                        <input class="form-control"
+                               maxlength="150"
+                               @bind="nuevoTitulo" />
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">
+                            Mensaje
+                        </label>
+
+                        <textarea class="form-control"
+                                  rows="3"
+                                  @bind="nuevoMensaje">
+                        </textarea>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary mt-4"
+                        disabled="@guardando"
+                        @onclick="Enviar">
+                    Enviar notificación
+                </button>
+
+            </div>
+        </div>
+    }
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4">
+
+            <h4 class="mb-4">
+                Mis notificaciones:
+                @notificaciones.Count
+            </h4>
+
+            @if (cargando)
+            {
+                <p class="text-muted">
+                    Cargando notificaciones...
+                </p>
+            }
+            else if (notificaciones.Count == 0)
+            {
+                <div class="text-center py-5 text-muted">
+                    Todavía no tenés notificaciones.
+                </div>
+            }
+            else
+            {
+                @foreach (var n in notificaciones)
+                {
+                    <div class="border rounded-3 p-3 mb-3">
+
+                        <div class="d-flex justify-content-between
+                            align-items-start gap-3">
+
+                            <div>
+                                <h5>@n.Titulo</h5>
+
+                                <span class="badge bg-info text-dark">
+                                    @n.Tipo
+                                </span>
+
+                                <span class="badge @(n.Leida == true
+                                                                        ? "bg-secondary" : "bg-primary")">
+                                    @(n.Leida == true
+                                        ? "Leída"
+                                        : "No leída")
+                                </span>
+                            </div>
+
+                            <small class="text-muted">
+                                @(n.FechaCreacion?.ToString(
+                                    "dd/MM/yyyy HH:mm") ?? "-")
+                            </small>
+                        </div>
+
+                        <p class="mt-3 mb-3"
+                           style="white-space: pre-wrap;">
+                            @n.Mensaje
+                        </p>
+
+                        @if (n.Leida != true)
+                        {
+                            <button class="btn btn-outline-primary btn-sm"
+                                    disabled="@guardando"
+                                    @onclick="() => MarcarLeida(n.Id)">
+                                Marcar como leída
+                            </button>
+                        }
+                    </div>
+                }
+            }
+
+        </div>
+    </div>
+
+</div>
+
+@code {
+    private List<NotificacionListadoDto> notificaciones = new();
+    private List<NotificacionUsuarioDto> usuarios = new();
+
+    private ClaimsPrincipal usuarioActual =
+        new(new ClaimsIdentity());
+
+    private bool esAdmin;
+    private bool cargando = true;
+    private bool guardando;
+
+    private int destinatarioId;
+    private string nuevoTipo = "GENERAL";
+    private string nuevoTitulo = "";
+    private string nuevoMensaje = "";
+
+    private string? mensajeExito;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var estado = await Autenticacion
+                .GetAuthenticationStateAsync();
+
+            usuarioActual = estado.User;
+            esAdmin = usuarioActual.IsInRole("ADMIN");
+
+            notificaciones = await Servicio
+                .ObtenerMiasAsync(usuarioActual);
+
+            if (esAdmin)
+            {
+                usuarios = await Servicio
+                    .ObtenerUsuariosAsync(usuarioActual);
+            }
+        }
+        catch (Exception ex)
+        {
+            MostrarError(ex);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task Enviar()
+    {
+        if (guardando) return;
+
+        guardando = true;
+        error = null;
+        mensajeExito = null;
+
+        try
+        {
+            await Servicio.CrearAsync(
+                destinatarioId,
+                nuevoTitulo,
+                nuevoMensaje,
+                nuevoTipo,
+                usuarioActual);
+
+            notificaciones = await Servicio
+                .ObtenerMiasAsync(usuarioActual);
+
+            destinatarioId = 0;
+            nuevoTitulo = "";
+            nuevoMensaje = "";
+            nuevoTipo = "GENERAL";
+
+            mensajeExito =
+                "Notificación enviada correctamente.";
+        }
+        catch (Exception ex)
+        {
+            MostrarError(ex);
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private async Task MarcarLeida(int id)
+    {
+        if (guardando) return;
+
+        guardando = true;
+        error = null;
+        mensajeExito = null;
+
+        try
+        {
+            await Servicio.MarcarLeidaAsync(
+                id, usuarioActual);
+
+            notificaciones = await Servicio
+                .ObtenerMiasAsync(usuarioActual);
+
+            mensajeExito =
+                "Notificación marcada como leída.";
+        }
+        catch (Exception ex)
+        {
+            MostrarError(ex);
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private void MostrarError(Exception ex)
+    {
+        error = ex is ArgumentException
+            or InvalidOperationException
+            or UnauthorizedAccessException
+            ? ex.Message
+            : "No se pudo completar la operación.";
+
+        Console.Error.WriteLine(ex);
+    }
+}
+

@@ -16,6 +16,9 @@ builder.Services.AddDbContext<SigeDbContext>(options =>
 
 // Servicio original de solicitudes
 builder.Services.AddScoped<SolicitudesService>();
+builder.Services.AddScoped<AsignacionesService>();
+builder.Services.AddScoped<NotificacionesService>();
+builder.Services.AddScoped<DocumentacionService>();
 
 // NUEVO: Servicio para comunicarnos con Sige.Api
 builder.Services.AddHttpClient<SolicitudesApiService>(client =>

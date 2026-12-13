@@ -1,0 +1,143 @@
+﻿@page "/documentacion"
+@using Microsoft.AspNetCore.Authorization
+@using SIGE.Services
+@attribute [Authorize(Roles = "ADMIN")]
+@inject DocumentacionService Servicio
+
+<PageTitle>Documentación | SIGE</PageTitle>
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h1 class="display-6 fw-bold">
+            Documentación del edificio
+        </h1>
+
+        <p class="text-muted">
+            Gestión de documentos asociados a contratos.
+        </p>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between
+                        align-items-center mb-4">
+
+                <h4 class="mb-0">
+                    Documentos registrados: @documentos.Count
+                </h4>
+
+                <span class="badge bg-secondary">
+                    Módulo en desarrollo
+                </span>
+            </div>
+
+            @if (cargando)
+            {
+                <p class="text-muted">
+                    Cargando documentos...
+                </p>
+            }
+            else if (error != null)
+            {
+                <div class="alert alert-danger">
+                    @error
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-striped
+                                  table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Contrato</th>
+                                <th>Tipo</th>
+                                <th>Archivo</th>
+                                <th>Descripción</th>
+                                <th>Fecha</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @if (documentos.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="6"
+                                        class="text-center py-5 text-muted">
+
+                                        Todavía no hay documentos registrados.
+
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var d in documentos)
+                                {
+                                    <tr>
+                                        <td>@d.Id</td>
+
+                                        <td>
+                                            #@d.ContratoId
+                                        </td>
+
+                                        <td>
+                                            <span class="badge bg-info text-dark">
+                                                @d.Tipo
+                                            </span>
+                                        </td>
+
+                                        <td>@d.NombreArchivo</td>
+
+                                        <td>@d.Descripcion</td>
+
+                                        <td>
+                                            @(d.FechaCarga?.ToString(
+                                                "dd/MM/yyyy") ?? "-")
+                                        </td>
+                                    </tr>
+                                }
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+        </div>
+    </div>
+</div>
+
+@code {
+
+    private List<DocumentoListadoDto> documentos = new();
+
+    private bool cargando = true;
+
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            documentos = await Servicio.ObtenerTodosAsync();
+        }
+        catch (Exception ex)
+        {
+            error = "No se pudieron cargar los documentos.";
+            Console.Error.WriteLine(ex);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+}

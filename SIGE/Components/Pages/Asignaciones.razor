@@ -1,0 +1,446 @@
+﻿
+@page "/asignaciones"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@using SIGE.Services
+@attribute [Authorize(Roles = "ADMIN")]
+@inject AsignacionesService Servicio
+@inject AuthenticationStateProvider Autenticacion
+
+<PageTitle>Asignaciones | SIGE</PageTitle>
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 fw-bold">
+                Asignaciones de mantenimiento
+            </h1>
+            <p class="text-muted">
+                Gestión de trabajos y proveedores del edificio.
+            </p>
+        </div>
+
+        <button class="btn btn-primary"
+                @onclick="AlternarFormulario">
+            + Nueva asignación
+        </button>
+    </div>
+
+    @if (mensaje != null)
+    {
+        <div class="alert alert-success">@mensaje</div>
+    }
+
+    @if (error != null)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    @if (mostrarFormulario)
+    {
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-body p-4">
+
+                <h4 class="mb-4">Nueva asignación</h4>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label">Solicitud</label>
+
+                        <select class="form-select"
+                                @bind="solicitudId">
+                            <option value="0">
+                                Seleccionar solicitud
+                            </option>
+
+                            @foreach (var s in solicitudes)
+                            {
+                                <option value="@s.Id">
+                                    @s.Texto
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Proveedor</label>
+
+                        <select class="form-select"
+                                @bind="proveedorId">
+                            <option value="0">
+                                Seleccionar proveedor
+                            </option>
+
+                            @foreach (var p in proveedores)
+                            {
+                                <option value="@p.Id">
+                                    @p.Texto
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                @if (proveedores.Count == 0)
+                {
+                    <div class="alert alert-warning mt-3">
+                        No hay proveedores activos disponibles.
+                        Registrá uno antes de crear una asignación.
+                    </div>
+                }
+
+                <div class="mt-4 d-flex gap-2">
+                    <button class="btn btn-success"
+                            disabled="@guardando"
+                            @onclick="Crear">
+                        Guardar asignación
+                    </button>
+
+                    <button class="btn btn-outline-secondary"
+                            @onclick="AlternarFormulario">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4">
+
+            <h4 class="mb-4">
+                Asignaciones registradas: @asignaciones.Count
+            </h4>
+
+            @if (cargando)
+            {
+                <p>Cargando asignaciones...</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped
+                                  table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Solicitud</th>
+                                <th>Proveedor</th>
+                                <th>Administrador</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @if (asignaciones.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="7"
+                                        class="text-center py-5 text-muted">
+                                        Todavía no hay asignaciones registradas.
+                                    </td>
+                                </tr>
+                            }
+
+                            @foreach (var a in asignaciones)
+                            {
+                                <tr>
+                                    <td>@a.Id</td>
+                                    <td>#@a.SolicitudId</td>
+                                    <td>@a.ProveedorNombre</td>
+                                    <td>@a.AdministradorNombre</td>
+                                    <td>
+                                        @(a.FechaAsignacion?.ToString("dd/MM/yyyy") ?? "-")
+                                    </td>
+
+                                    <td>
+                                        <select class="form-select form-select-sm"
+                                                value="@a.Estado"
+                                                disabled="@guardando"
+                                                @onchange="@(async e => await CambiarEstado(a.Id, e.Value?.ToString() ?? ""))">
+
+                                            @foreach (var estado in estados)
+                                            {
+                                                <option value="@estado">
+                                                    @estado
+                                                </option>
+                                            }
+                                        </select>
+                                    </td>
+
+                                    <td>
+                                        <button class="btn btn-outline-primary btn-sm"
+                                                @onclick="() => Editar(a)">
+                                            Detalles
+                                        </button>
+                                    </td>
+                                </tr>
+
+                                @if (editandoId == a.Id)
+                                {
+                                    <tr>
+                                        <td colspan="7">
+                                            <div class="p-3">
+                                                <h5>Seguimiento de asignación #@a.Id</h5>
+
+                                                <div class="row g-3 mt-1">
+
+                                                    <div class="col-md-4">
+                                                        <label class="form-label">
+                                                            Fecha de inicio
+                                                        </label>
+                                                        <input type="date"
+                                                               class="form-control"
+                                                               @bind="fechaInicio"
+                                                               @bind:format="yyyy-MM-dd" />
+                                                    </div>
+
+                                                    <div class="col-md-4">
+                                                        <label class="form-label">
+                                                            Fecha de fin
+                                                        </label>
+                                                        <input type="date"
+                                                               class="form-control"
+                                                               @bind="fechaFin"
+                                                               @bind:format="yyyy-MM-dd" />
+                                                    </div>
+
+                                                    <div class="col-md-4">
+                                                        <label class="form-label">
+                                                            Costo
+                                                        </label>
+                                                        <input type="number"
+                                                               class="form-control"
+                                                               min="0"
+                                                               step="0.01"
+                                                               @bind="costo" />
+                                                    </div>
+
+                                                    <div class="col-12">
+                                                        <label class="form-label">
+                                                            Resultado / observaciones
+                                                        </label>
+                                                        <textarea class="form-control"
+                                                                  rows="3"
+                                                                  @bind="resultado"></textarea>
+                                                    </div>
+                                                </div>
+
+                                                <div class="mt-3 d-flex gap-2">
+                                                    <button class="btn btn-success btn-sm"
+                                                            disabled="@guardando"
+                                                            @onclick="GuardarDetalles">
+                                                        Guardar detalles
+                                                    </button>
+
+                                                    <button class="btn btn-secondary btn-sm"
+                                                            @onclick="CerrarDetalles">
+                                                        Cerrar
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<AsignacionListadoDto> asignaciones = new();
+    private List<AsignacionOpcionDto> solicitudes = new();
+    private List<AsignacionOpcionDto> proveedores = new();
+    private List<string> estados = new();
+
+    private int solicitudId;
+    private int proveedorId;
+    private int? editandoId;
+
+    private DateTime? fechaInicio;
+    private DateTime? fechaFin;
+    private decimal? costo;
+    private string resultado = "";
+
+    private bool cargando = true;
+    private bool guardando;
+    private bool mostrarFormulario;
+
+    private string? mensaje;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Recargar();
+        }
+        catch (Exception ex)
+        {
+            MostrarError(ex);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task Recargar()
+    {
+        asignaciones = await Servicio.ObtenerTodasAsync();
+        solicitudes = await Servicio.ObtenerSolicitudesAsync();
+        proveedores = await Servicio.ObtenerProveedoresAsync();
+        estados = await Servicio.ObtenerEstadosAsync();
+    }
+
+    private async Task<ClaimsPrincipal> UsuarioActual()
+    {
+        var sesion = await Autenticacion.GetAuthenticationStateAsync();
+        return sesion.User;
+    }
+
+    private void AlternarFormulario()
+    {
+        mostrarFormulario = !mostrarFormulario;
+        error = null;
+        mensaje = null;
+    }
+
+    private async Task Crear()
+    {
+        if (guardando) return;
+
+        guardando = true;
+        error = null;
+        mensaje = null;
+
+        try
+        {
+            var usuario = await UsuarioActual();
+
+            await Servicio.CrearAsync(
+                solicitudId,
+                proveedorId,
+                usuario);
+
+            await Recargar();
+
+            solicitudId = 0;
+            proveedorId = 0;
+            mostrarFormulario = false;
+
+            mensaje = "Asignación creada correctamente.";
+        }
+        catch (Exception ex)
+        {
+            MostrarError(ex);
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private async Task CambiarEstado(int id, string nuevoEstado)
+    {
+        if (guardando) return;
+
+        guardando = true;
+        error = null;
+        mensaje = null;
+
+        try
+        {
+            var usuario = await UsuarioActual();
+
+            await Servicio.CambiarEstadoAsync(
+                id,
+                nuevoEstado,
+                usuario);
+
+            await Recargar();
+
+            mensaje = "Estado actualizado correctamente.";
+        }
+        catch (Exception ex)
+        {
+            MostrarError(ex);
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private void Editar(AsignacionListadoDto a)
+    {
+        editandoId = a.Id;
+        fechaInicio = a.FechaInicio;
+        fechaFin = a.FechaFin;
+        costo = a.Costo;
+        resultado = a.Resultado;
+
+        error = null;
+        mensaje = null;
+    }
+
+    private void CerrarDetalles()
+    {
+        editandoId = null;
+    }
+
+    private async Task GuardarDetalles()
+    {
+        if (guardando || editandoId == null) return;
+
+        guardando = true;
+        error = null;
+        mensaje = null;
+
+        try
+        {
+            var usuario = await UsuarioActual();
+
+            await Servicio.GuardarDetallesAsync(
+                editandoId.Value,
+                fechaInicio,
+                fechaFin,
+                costo,
+                resultado,
+                usuario);
+
+            await Recargar();
+
+            editandoId = null;
+            mensaje = "Detalles guardados correctamente.";
+        }
+        catch (Exception ex)
+        {
+            MostrarError(ex);
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private void MostrarError(Exception ex)
+    {
+        error = ex is ArgumentException
+            or InvalidOperationException
+            or UnauthorizedAccessException
+            ? ex.Message
+            : "Ocurrió un error al procesar la asignación.";
+
+        Console.Error.WriteLine(ex);
+    }
+}

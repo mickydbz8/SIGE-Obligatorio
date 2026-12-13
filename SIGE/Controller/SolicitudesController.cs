@@ -1,11 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using SIGE.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SIGE.Controllers;
 
 [ApiController]
 [Route("api/solicitudes")]
+[Authorize(Roles = "ADMIN")]
 public class SolicitudesController : ControllerBase
 {
     private readonly SolicitudesService _servicio;
