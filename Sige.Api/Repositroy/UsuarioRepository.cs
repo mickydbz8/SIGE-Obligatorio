@@ -58,4 +58,13 @@ public class UsuarioRepository : IUsuarioRepository
                 cu.contrato.estado == "ACTIVO");
     }
 
+
+    public async Task<usuario?> GetByEmailAsync(string email)
+    {
+        return await _context.usuarios
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.email == email);
+    }
+
+
 }

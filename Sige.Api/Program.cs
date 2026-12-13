@@ -1,14 +1,23 @@
+<<<<<<< HEAD
 
+=======
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+>>>>>>> origin/main
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using SIGE.Api.Interfaces;
 using SIGE.Api.Repository;
 using SIGE.Api.Services;
 using SIGE.Data;
 using SIGE.Services;
+<<<<<<< HEAD
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
+=======
+using System.Text;
+>>>>>>> origin/main
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -70,6 +79,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IResumenRepository, ResumenRepository>();
 
+<<<<<<< HEAD
 builder.Services.AddScoped<
     IContratoRepository, ContratoRepository>();
 
@@ -96,6 +106,48 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<IProveedorRepository, ProveedorRepository>();
 
 builder.Services.AddScoped<IProveedorService, ProveedorService>();
+=======
+builder.Services.AddScoped<SolicitudesService>();
+
+
+
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Falta Jwt:Key");
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"]
+    ?? throw new InvalidOperationException("Falta Jwt:Issuer");
+
+var jwtAudience = builder.Configuration["Jwt:Audience"]
+    ?? throw new InvalidOperationException("Falta Jwt:Audience");
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters =
+            new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = jwtIssuer,
+
+                ValidateAudience = true,
+                ValidAudience = jwtAudience,
+
+                ValidateLifetime = true,
+
+                ValidateIssuerSigningKey = true,
+
+                IssuerSigningKey =
+                    new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(jwtKey)),
+
+                ClockSkew = TimeSpan.FromMinutes(1)
+            };
+    });
+
+builder.Services.AddAuthorization();
+
+>>>>>>> origin/main
 
 var app = builder.Build();
 

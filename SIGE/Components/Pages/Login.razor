@@ -1,0 +1,81 @@
+﻿@page "/login"
+@using Microsoft.AspNetCore.Components.Forms
+
+<PageTitle>Iniciar sesión | SIGE</PageTitle>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+
+            <div class="card shadow-sm p-4">
+
+                <h2 class="text-center fw-bold mb-3">
+                    SIGE
+                </h2>
+
+                <p class="text-center text-muted">
+                    Iniciar sesión
+                </p>
+
+                @if (!string.IsNullOrEmpty(Error))
+                {
+                    <div class="alert alert-danger">
+                        @if (Error == "credenciales")
+                        {
+                            <span>
+                                Email o contraseña incorrectos.
+                            </span>
+                        }
+                        else
+                        {
+                            <span>
+                                No se pudo conectar con la API.
+                            </span>
+                        }
+                    </div>
+                }
+
+                <form method="post" action="/sesion/iniciar">
+
+                    <AntiforgeryToken />
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Correo electrónico
+                        </label>
+
+                        <input type="email"
+                               name="Email"
+                               class="form-control"
+                               autocomplete="username"
+                               required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Contraseña
+                        </label>
+
+                        <input type="password"
+                               name="Password"
+                               class="form-control"
+                               autocomplete="current-password"
+                               required />
+                    </div>
+
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+                        Iniciar sesión
+                    </button>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+}
+
