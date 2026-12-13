@@ -1,4 +1,8 @@
 ﻿@page "/usuarios"
+
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "ADMIN")]
+
 @using SIGE.Models
 @using SIGE.Services
 @using System.Net

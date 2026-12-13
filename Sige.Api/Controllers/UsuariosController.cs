@@ -1,11 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SIGE.Services;
 using SIGE.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SIGE.Controllers;
 
 [ApiController]
 [Route("api/usuarios")]
+[Authorize(Roles = "ADMIN")]
 public class UsuariosController : ControllerBase
 {
     private readonly UsuariosService _servicio;

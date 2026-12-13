@@ -1,6 +1,57 @@
-﻿<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+﻿@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+
+<Router AppAssembly="typeof(Program).Assembly"
+        NotFoundPage="typeof(Pages.NotFound)">
+
     <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+
+        <AuthorizeRouteView RouteData="routeData"
+                            DefaultLayout="typeof(Layout.MainLayout)">
+
+            <NotAuthorized Context="authState">
+
+                @if (authState.User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="container p-4">
+                        <h1>Acceso denegado</h1>
+
+                        <div class="alert alert-danger">
+                            No tenés permisos para acceder
+                            a esta página.
+                        </div>
+
+                        <a href="/">Volver al inicio</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="container p-4">
+                        <h1>Iniciar sesión</h1>
+
+                        <p>
+                            Necesitás iniciar sesión
+                            para acceder.
+                        </p>
+
+                        <a href="/login"
+                           class="btn btn-primary">
+                            Iniciar sesión
+                        </a>
+                    </div>
+                }
+
+            </NotAuthorized>
+
+            <Authorizing>
+                <p>Comprobando permisos...</p>
+            </Authorizing>
+
+        </AuthorizeRouteView>
+
+        <FocusOnNavigate RouteData="routeData"
+                         Selector="h1" />
+
     </Found>
+
 </Router>

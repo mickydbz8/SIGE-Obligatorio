@@ -33,5 +33,22 @@
         <span class="sige-menu-link" aria-disabled="true">Asignaciones</span>
         <span class="sige-menu-link" aria-disabled="true">Documentación</span>
         <span class="sige-menu-link" aria-disabled="true">Notificaciones</span>
+
+        
+<AuthorizeView>
+    <Authorized>
+        <div class="nav-item px-3 mt-3">
+            <form method="post" action="/sesion/salir">
+                <AntiforgeryToken />
+
+                <button type="submit"
+                        class="btn btn-outline-light w-100">
+                    Cerrar sesión
+                </button>
+            </form>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
     </nav>
 </div>
