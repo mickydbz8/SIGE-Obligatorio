@@ -25,6 +25,5 @@ public partial class proveedore
 
     public virtual ICollection<asignaciones_mantenimiento> asignaciones_mantenimientos { get; set; } = new List<asignaciones_mantenimiento>();
 
-    public virtual ICollection<gastos_reale> gastos_reales { get; set; } = new List<gastos_reale>();
+        public virtual ICollection<gastos_reale> gastos_reales { get; set; } = new List<gastos_reale>();
 }
-

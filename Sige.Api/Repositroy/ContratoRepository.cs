@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SIGE.Api.Interfaces;
 using SIGE.Data;
 using SIGE.Models;

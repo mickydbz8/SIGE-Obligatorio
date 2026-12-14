@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SIGE.Api.Interfaces;
 using SIGE.Models;
 
@@ -34,7 +33,7 @@ public class PagoController : ControllerBase
         return Ok(pago);
     }
 
-    [HttpPost]
+    
 
     [HttpPost]
     public async Task<ActionResult<PagoResponse>> Reportar(PagoRequest request)

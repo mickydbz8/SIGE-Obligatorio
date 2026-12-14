@@ -15,7 +15,6 @@ public class SolicitudesService
         _db = db;
     }
 
-
     // OBTENER TODAS LAS SOLICITUDES
 
     public async Task<List<SolicitudListadoDto>> ObtenerTodasAsync(
@@ -60,7 +59,6 @@ public class SolicitudesService
             .ToListAsync();
     }
 
-
     // OBTENER USUARIOS
 
     public async Task<List<usuario>> ObtenerUsuariosAsync()
@@ -70,7 +68,6 @@ public class SolicitudesService
             .OrderBy(u => u.nombre)
             .ToListAsync();
     }
-
 
     // OBTENER UNIDADES
 
@@ -82,10 +79,9 @@ public class SolicitudesService
             .ToListAsync();
     }
 
-
     // CREAR UNA SOLICITUD
 
-    public async Task CrearAsync(
+    public async Task<int> CrearAsync(
         int usuarioId,
         int? unidadId,
         string ubicacion,
@@ -135,8 +131,8 @@ public class SolicitudesService
         _db.solicitudes_mantenimientos.Add(nuevaSolicitud);
 
         await _db.SaveChangesAsync();
+        return nuevaSolicitud.id;
     }
-
 
     // CAMBIAR EL ESTADO DE UNA SOLICITUD
 
@@ -190,7 +186,6 @@ public class SolicitudesService
         await _db.SaveChangesAsync();
     }
 }
-
 
 // DTO PARA MOSTRAR LAS SOLICITUDES
 

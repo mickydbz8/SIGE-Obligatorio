@@ -94,4 +94,3 @@ public class ProveedorService : IProveedorService
         return await _repository.CambiarEstadoAsync(id, activo);
     }
 }
-

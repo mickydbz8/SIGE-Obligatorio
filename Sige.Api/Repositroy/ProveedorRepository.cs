@@ -58,4 +58,3 @@ public class ProveedorRepository : IProveedorRepository
         return true;
     }
 }
-

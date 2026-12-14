@@ -1,5 +1,4 @@
-﻿
-using SIGE.Models;
+﻿using SIGE.Models;
 
 namespace SIGE.Api.Interfaces;
 

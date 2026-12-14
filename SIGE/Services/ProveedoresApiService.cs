@@ -1,5 +1,4 @@
-﻿
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using SIGE.Models;
 
 namespace SIGE.Services;
@@ -49,4 +48,3 @@ public class ProveedoresApiService
         return response.IsSuccessStatusCode;
     }
 }
-

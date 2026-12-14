@@ -1,5 +1,4 @@
-﻿
-using SIGE.Models;
+﻿using SIGE.Models;
 
 namespace SIGE.Api.Interfaces;
 
@@ -15,4 +14,3 @@ public interface IProveedorService
 
     Task<bool> CambiarEstadoAsync(int id, bool activo);
 }
-

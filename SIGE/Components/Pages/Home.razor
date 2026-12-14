@@ -1,7 +1,9 @@
 ﻿@page "/"
 @using SIGE.Data
 @using Microsoft.EntityFrameworkCore
-@inject SigeDbContext Db
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceScopeFactory ScopeFactory
+
 
 <PageTitle>Inicio | SIGE</PageTitle>
 
@@ -134,22 +136,40 @@
     private bool cargando = true;
     private string? errorCarga;
 
-    protected override async Task OnInitializedAsync()
+   
+protected override async Task OnInitializedAsync()
+{
+    cargando = true;
+    errorCarga = null;
+
+    try
     {
-        try
-        {
-            totalUnidades = await Db.unidades.CountAsync();
-            totalUsuarios = await Db.usuarios.CountAsync();
-            totalContratos = await Db.contratos.CountAsync();
-            totalSolicitudes = await Db.solicitudes_mantenimientos.CountAsync();
-        }
-        catch (Exception ex)
-        {
-            errorCarga = ex.Message;
-        }
-        finally
-        {
-            cargando = false;
-        }
+        // Crear un scope independiente para esta carga
+        await using var scope = ScopeFactory.CreateAsyncScope();
+
+        // Obtener una instancia propia de DbContext
+        var db = scope.ServiceProvider
+            .GetRequiredService<SigeDbContext>();
+
+        totalUnidades =
+            await db.unidades.CountAsync();
+
+        totalUsuarios =
+            await db.usuarios.CountAsync();
+
+        totalContratos =
+            await db.contratos.CountAsync();
+
+        totalSolicitudes =
+            await db.solicitudes_mantenimientos.CountAsync();
     }
+    catch (Exception ex)
+    {
+        errorCarga = ex.Message;
+    }
+    finally
+    {
+        cargando = false;
+    }
+}
 }

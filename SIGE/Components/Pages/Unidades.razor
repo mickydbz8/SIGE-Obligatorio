@@ -1,6 +1,7 @@
-﻿@page "/unidades"
+@page "/unidades"
 @using SIGE.Services
 @inject UnidadesApiService UnidadesApi
+@attribute [Authorize(Roles = "ADMIN")]
 
 <PageTitle>Unidades | SIGE</PageTitle>
 

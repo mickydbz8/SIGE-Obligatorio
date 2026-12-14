@@ -1,5 +1,4 @@
-﻿
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 
 namespace SIGE.Services;
 
@@ -72,4 +71,3 @@ public record PagoDto(
     DateTime? fecha_registro,
     DateTime? fecha_revision
 );
-

@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using SIGE.Services;
 
@@ -17,22 +16,17 @@ public class SolicitudesController : ControllerBase
         _servicio = servicio;
     }
 
-    // =====================================
     // GET - OBTENER SOLICITUDES
-    // =====================================
 
     [HttpGet]
     public async Task<ActionResult<List<SolicitudListadoDto>>> ObtenerTodas(
         [FromQuery] string? estado = null)
     {
         var solicitudes = await _servicio.ObtenerTodasAsync(estado);
-
         return Ok(solicitudes);
     }
 
-    // =====================================
     // GET - OBTENER USUARIOS
-    // =====================================
 
     [HttpGet("usuarios")]
     public async Task<IActionResult> ObtenerUsuarios()
@@ -49,9 +43,7 @@ public class SolicitudesController : ControllerBase
         return Ok(resultado);
     }
 
-    // =====================================
     // GET - OBTENER UNIDADES
-    // =====================================
 
     [HttpGet("unidades")]
     public async Task<IActionResult> ObtenerUnidades()
@@ -68,9 +60,7 @@ public class SolicitudesController : ControllerBase
         return Ok(resultado);
     }
 
-    // =====================================
     // POST - CREAR NUEVA SOLICITUD
-    // =====================================
 
     [HttpPost]
     public async Task<IActionResult> Crear(
@@ -78,7 +68,7 @@ public class SolicitudesController : ControllerBase
     {
         try
         {
-            await _servicio.CrearAsync(
+            var id = await _servicio.CrearAsync(
                 datos.UsuarioId,
                 datos.UnidadId,
                 datos.Ubicacion,
@@ -89,6 +79,7 @@ public class SolicitudesController : ControllerBase
 
             return StatusCode(201, new
             {
+                id,
                 mensaje = "Solicitud creada correctamente."
             });
         }
@@ -101,9 +92,7 @@ public class SolicitudesController : ControllerBase
         }
     }
 
-    // =====================================
     // PUT - CAMBIAR ESTADO
-    // =====================================
 
     [HttpPut("{id}/estado")]
     public async Task<IActionResult> CambiarEstado(
@@ -139,9 +128,7 @@ public class SolicitudesController : ControllerBase
     }
 }
 
-// =====================================
 // DTO PARA CREAR SOLICITUDES
-// =====================================
 
 public class CrearSolicitudDto
 {
@@ -166,9 +153,7 @@ public class CrearSolicitudDto
     public string Prioridad { get; set; } = "";
 }
 
-// =====================================
 // DTO PARA CAMBIAR ESTADO
-// =====================================
 
 public class CambiarEstadoDto
 {

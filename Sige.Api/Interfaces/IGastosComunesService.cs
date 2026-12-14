@@ -1,5 +1,4 @@
-﻿
-using SIGE.Models;
+﻿using SIGE.Models;
 
 namespace SIGE.Api.Interfaces;
 
@@ -16,4 +15,3 @@ public interface IGastosComunesService
     Task CrearConfiguracionAsync(
         configuracion_gastos_comune configuracion);
 }
-

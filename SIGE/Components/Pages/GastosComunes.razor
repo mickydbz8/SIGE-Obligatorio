@@ -1,7 +1,8 @@
-﻿@page "/gastoscomunes"
+@page "/gastoscomunes"
 
 @using SIGE.Services
 @inject GastosComunesApiService GastosService
+@attribute [Authorize(Roles = "ADMIN")]
 
 <PageTitle>Gastos comunes</PageTitle>
 

@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SIGE.Api.Interfaces;
 using SIGE.Models;
 using SIGE.Api.Models;
@@ -17,19 +16,47 @@ public class GastosComunesController : ControllerBase
         _service = service;
     }
 
+
     [HttpGet("configuraciones")]
-    public async Task<ActionResult<List<configuracion_gastos_comune>>> GetConfiguraciones()
+    public async Task<IActionResult> GetConfiguraciones()
     {
-        var configuraciones = await _service.GetConfiguracionesAsync();
-        return Ok(configuraciones);
+        var configuraciones =
+            await _service.GetConfiguracionesAsync();
+
+        var resultado = configuraciones.Select(c => new
+        {
+            c.id,
+            c.periodo,
+            c.monto_mensual,
+            c.fecha_vencimiento,
+            c.administrador_id
+        }).ToList();
+
+        return Ok(resultado);
     }
 
+
+
     [HttpGet("obligaciones")]
-    public async Task<ActionResult<List<obligaciones_gastos_comune>>> GetObligaciones()
+    public async Task<IActionResult> GetObligaciones()
     {
-        var obligaciones = await _service.GetObligacionesAsync();
-        return Ok(obligaciones);
+        var obligaciones =
+            await _service.GetObligacionesAsync();
+
+        var resultado = obligaciones.Select(o => new
+        {
+            o.id,
+            o.unidad_id,
+            o.periodo,
+            o.monto,
+            o.fecha_vencimiento,
+            o.estado,
+            o.configuracion_id
+        }).ToList();
+
+        return Ok(resultado);
     }
+
 
     [HttpGet("configuraciones/{id}")]
     public async Task<ActionResult<configuracion_gastos_comune>> GetConfiguracion(int id)

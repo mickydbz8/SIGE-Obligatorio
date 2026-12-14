@@ -1,4 +1,4 @@
-﻿ using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
@@ -32,4 +32,3 @@ public partial class obligaciones_gastos_comune
     [JsonIgnore]
     public virtual unidade unidad { get; set; } = null!;
 }
-

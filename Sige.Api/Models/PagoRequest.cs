@@ -1,5 +1,4 @@
-﻿
-namespace SIGE.Models;
+﻿namespace SIGE.Models;
 
 public class PagoRequest
 {

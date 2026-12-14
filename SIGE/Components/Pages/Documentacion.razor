@@ -1,7 +1,11 @@
 ﻿@page "/documentacion"
+
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Forms
 @using SIGE.Services
+
 @attribute [Authorize(Roles = "ADMIN")]
+
 @inject DocumentacionService Servicio
 
 <PageTitle>Documentación | SIGE</PageTitle>
@@ -18,6 +22,138 @@
         </p>
     </div>
 
+    @* NUEVO DOCUMENTO *@
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-body p-4">
+
+            <h4 class="mb-4">
+                Cargar nuevo documento
+            </h4>
+
+            @if (contratos.Count == 0 && !cargando)
+            {
+                <div class="alert alert-warning">
+                    Necesitás tener un contrato registrado
+                    para asociarle un documento.
+                </div>
+            }
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Contrato
+                    </label>
+
+                    <select class="form-select"
+                            @bind="contratoId">
+
+                        <option value="">
+                            Seleccionar contrato
+                        </option>
+
+                        @foreach (var id in contratos)
+                        {
+                            <option value="@id">
+                                Contrato #@id
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Tipo de documento
+                    </label>
+
+                    <select class="form-select"
+                            @bind="tipo">
+
+                        <option value="CONTRATO">
+                            Contrato
+                        </option>
+
+                        <option value="GARANTIA">
+                            Garantía
+                        </option>
+
+                        <option value="RENOVACION">
+                            Renovación
+                        </option>
+
+                        <option value="RESCISION">
+                            Rescisión
+                        </option>
+
+                        <option value="OTRO">
+                            Otro
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-12">
+                    <label class="form-label">
+                        Descripción
+                    </label>
+
+                    <textarea class="form-control"
+                              rows="3"
+                              @bind="descripcion">
+                    </textarea>
+                </div>
+
+                <div class="col-md-12">
+                    <label class="form-label">
+                        Archivo PDF
+                    </label>
+
+                    <InputFile
+                        @key="versionArchivo"
+                        class="form-control"
+                        accept=".pdf,application/pdf"
+                        OnChange="SeleccionarArchivo" />
+
+                    <small class="text-muted">
+                        Solo PDF. Tamaño máximo: 10 MB.
+                    </small>
+
+                    @if (archivo != null)
+                    {
+                        <div class="mt-2 text-success">
+                            Seleccionado: @archivo.Name
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <button type="button"
+                    class="btn btn-primary mt-4"
+                    disabled="@(guardando || cargando || contratos.Count == 0)"
+                    @onclick="GuardarDocumento">
+
+                @(guardando
+                    ? "Guardando documento..."
+                    : "Guardar documento")
+            </button>
+
+            @if (!string.IsNullOrWhiteSpace(mensaje))
+            {
+                <div class="alert alert-success mt-3 mb-0">
+                    @mensaje
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(error))
+            {
+                <div class="alert alert-danger mt-3 mb-0">
+                    @error
+                </div>
+            }
+
+        </div>
+    </div>
+
+    @* LISTADO DE DOCUMENTOS *@
     <div class="card shadow-sm border-0 rounded-4">
         <div class="card-body p-4">
 
@@ -28,8 +164,8 @@
                     Documentos registrados: @documentos.Count
                 </h4>
 
-                <span class="badge bg-secondary">
-                    Módulo en desarrollo
+                <span class="badge bg-primary">
+                    Documentos protegidos
                 </span>
             </div>
 
@@ -38,12 +174,6 @@
                 <p class="text-muted">
                     Cargando documentos...
                 </p>
-            }
-            else if (error != null)
-            {
-                <div class="alert alert-danger">
-                    @error
-                </div>
             }
             else
             {
@@ -60,19 +190,20 @@
                                 <th>Archivo</th>
                                 <th>Descripción</th>
                                 <th>Fecha</th>
+                                <th>Acciones</th>
                             </tr>
                         </thead>
 
                         <tbody>
-
                             @if (documentos.Count == 0)
                             {
                                 <tr>
-                                    <td colspan="6"
-                                        class="text-center py-5 text-muted">
+                                    <td colspan="7"
+                                        class="text-center
+                                               py-5 text-muted">
 
-                                        Todavía no hay documentos registrados.
-
+                                        Todavía no hay documentos
+                                        registrados.
                                     </td>
                                 </tr>
                             }
@@ -88,56 +219,159 @@
                                         </td>
 
                                         <td>
-                                            <span class="badge bg-info text-dark">
+                                            <span class="badge
+                                                         bg-info text-dark">
                                                 @d.Tipo
                                             </span>
                                         </td>
 
-                                        <td>@d.NombreArchivo</td>
+                                        <td>
+                                            @d.NombreArchivo
+                                        </td>
 
-                                        <td>@d.Descripcion</td>
+                                        <td>
+                                            @d.Descripcion
+                                        </td>
 
                                         <td>
                                             @(d.FechaCarga?.ToString(
-                                                "dd/MM/yyyy") ?? "-")
+                                                "dd/MM/yyyy HH:mm") ?? "-")
+                                        </td>
+
+                                        <td>
+                                            <a class="btn
+                                                      btn-outline-primary
+                                                      btn-sm"
+                                               href="@($"/documentos/descargar/{d.Id}")">
+
+                                                Descargar PDF
+                                            </a>
                                         </td>
                                     </tr>
                                 }
                             }
-
                         </tbody>
 
                     </table>
-
                 </div>
             }
 
         </div>
     </div>
+
 </div>
 
 @code {
-
     private List<DocumentoListadoDto> documentos = new();
+
+    private List<int> contratos = new();
+
+    private int? contratoId;
+
+    private string tipo = "CONTRATO";
+
+    private string descripcion = "";
+
+    private IBrowserFile? archivo;
 
     private bool cargando = true;
 
+    private bool guardando;
+
+    private string? mensaje;
+
     private string? error;
+
+    private int versionArchivo;
 
     protected override async Task OnInitializedAsync()
     {
+        await CargarDatos();
+    }
+
+    private async Task CargarDatos()
+    {
+        cargando = true;
+        error = null;
+
         try
         {
-            documentos = await Servicio.ObtenerTodosAsync();
+            contratos =
+                await Servicio.ObtenerContratosAsync();
+
+            documentos =
+                await Servicio.ObtenerTodosAsync();
         }
         catch (Exception ex)
         {
-            error = "No se pudieron cargar los documentos.";
+            error = "No se pudieron cargar los datos: "
+                + ex.Message;
+
             Console.Error.WriteLine(ex);
         }
         finally
         {
             cargando = false;
+        }
+    }
+
+    private void SeleccionarArchivo(
+        InputFileChangeEventArgs e)
+    {
+        archivo = e.File;
+        error = null;
+    }
+
+    private async Task GuardarDocumento()
+    {
+        mensaje = null;
+        error = null;
+
+        if (!contratoId.HasValue)
+        {
+            error = "Seleccioná un contrato.";
+            return;
+        }
+
+        if (archivo == null)
+        {
+            error = "Seleccioná un archivo PDF.";
+            return;
+        }
+
+        guardando = true;
+
+        try
+        {
+            await Servicio.GuardarAsync(
+                contratoId.Value,
+                tipo,
+                descripcion,
+                archivo);
+
+            // Limpiar el formulario.
+            contratoId = null;
+            tipo = "CONTRATO";
+            descripcion = "";
+            archivo = null;
+            versionArchivo++;
+
+            await CargarDatos();
+
+            if (error == null)
+            {
+                mensaje =
+                    "Documento registrado correctamente.";
+            }
+        }
+        catch (Exception ex)
+        {
+            error = "No se pudo guardar: " + ex.Message;
+            Console.Error.WriteLine(ex);
+        }
+        finally
+        {
+            guardando = false;
         }
     }
 }
