@@ -122,10 +122,7 @@ else
     private int? pagoSeleccionado;
     private string motivoRechazo = "";
 
-    // Administrador de prueba utilizado en la API.
   
-private const int AdministradorId = 7;
-
 
     protected override async Task OnInitializedAsync()
     {
@@ -155,7 +152,7 @@ private const int AdministradorId = 7;
         try
         {
             error = "";
-            await PagosService.AprobarPagoAsync(id, AdministradorId);
+            await PagosService.AprobarPagoAsync(id);
             await CargarPagos();
         }
         catch (Exception ex)
@@ -189,11 +186,9 @@ private const int AdministradorId = 7;
         try
         {
             error = "";
-
-            await PagosService.RechazarPagoAsync(
-                pagoSeleccionado.Value,
-                AdministradorId,
-                motivoRechazo);
+await PagosService.RechazarPagoAsync(
+    pagoSeleccionado.Value,
+    motivoRechazo);
 
             CancelarRechazo();
             await CargarPagos();
