@@ -8,7 +8,6 @@ public interface IUsuarioRepository
 
     Task<usuario?> GetByIdAsync(int id);
 
-
     Task<usuario?> GetByEmailAsync(string email);
 
     Task<bool> EmailExistsAsync(string email, int? excludeId = null);
@@ -18,6 +17,4 @@ public interface IUsuarioRepository
     Task UpdateAsync(usuario usuario);
 
     Task<bool> TieneContratoActivoAsync(int usuarioId);
-
-    Task<usuario?> GetByEmailAsync(string email);
 }
